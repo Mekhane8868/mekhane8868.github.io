@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>LD Workshop · 瑞士网格建筑档案</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#141619" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --bg: #F6F5F1;
+      --surface: #FFFFFF;
+      --surface-alt: #EFECE6;
+      --ink: #141619;
+      --muted: #5C616B;
+      --grid: #D8D4CA;
+      --accent: #C84423;
+      --accent-soft: rgba(200, 68, 35, 0.1);
+      --ok: #1F7A4C;
+      --warn: #A36800;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    [data-theme="dark"] {
+      --bg: #111315;
+      --surface: #181B1F;
+      --surface-alt: #20242A;
+      --ink: #F2F0EA;
+      --muted: #9AA1AD;
+      --grid: #2D323A;
+      --accent: #E86442;
+      --accent-soft: rgba(232, 100, 66, 0.14);
+      --ok: #37B374;
+      --warn: #E0A82E;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--grid);
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .brand-code {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      padding: 2px 6px;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    button, select, input {
+      font: inherit;
+      color: inherit;
+    }
+    .btn {
+      cursor: pointer;
+      border: 1px solid var(--grid);
+      background: var(--surface);
+      padding: 6px 12px;
+      font-size: 13px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { background: var(--surface-alt); border-color: var(--ink); }
+    .btn-primary {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+    .btn-primary:hover { opacity: 0.9; background: var(--ink); }
+    .btn-accent { border-color: var(--accent); color: var(--accent); }
+    .btn-accent:hover { background: var(--accent-soft); }
+    .btn-ok { border-color: var(--ok); color: var(--ok); }
+    .btn-warn { border-color: var(--warn); color: var(--warn); }
+
+    .filter-bar {
+      display: grid;
+      grid-template-columns: minmax(180px, 1.6fr) repeat(4, minmax(110px, 1fr));
+      gap: 8px;
+      padding: 12px 20px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--grid);
+    }
+    .filter-bar input, .filter-bar select {
+      width: 100%;
+      padding: 7px 10px;
+      font-size: 13px;
+      border: 1px solid var(--grid);
+      background: var(--surface);
+    }
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 20px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--grid);
+      background: var(--surface-alt);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      min-height: calc(100vh - 150px);
+      transition: grid-template-columns 0.22s ease;
+    }
+    .workspace.split-open {
+      grid-template-columns: minmax(320px, 44%) 1fr;
+    }
+    .list-pane {
+      padding: 16px 20px 64px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+      align-content: start;
+    }
+    .workspace.split-open .list-pane {
+      grid-template-columns: 1fr;
+      border-right: 1px solid var(--grid);
+      max-height: calc(100vh - 146px);
+      overflow-y: auto;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--grid);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .card:hover { border-color: var(--ink); }
+    .card.active { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.35;
+      font-weight: 700;
+    }
+    .badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 6px;
+      border: 1px solid var(--grid);
+      white-space: nowrap;
+    }
+    .badge-scout { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .badge-verified { border-color: var(--ok); color: var(--ok); }
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--grid);
+      color: var(--muted);
+    }
+    .summary-grid {
+      display: grid;
+      gap: 4px;
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: var(--muted);
+    }
+    .summary-grid strong { color: var(--ink); font-weight: 600; }
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--grid);
+    }
+    .card-actions .btn { padding: 4px 9px; font-size: 12px; }
+
+    .detail-pane {
+      display: none;
+      background: var(--surface);
+      padding: 20px 24px 72px;
+      max-height: calc(100vh - 146px);
+      overflow-y: auto;
+    }
+    .workspace.split-open .detail-pane { display: block; }
+    .detail-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--grid);
+      margin-bottom: 14px;
+    }
+    .md-body {
+      font-size: 14px;
+      line-height: 1.72;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .media-box {
+      border: 1px solid var(--grid);
+      padding: 8px;
+      background: var(--surface-alt);
+    }
+    .media-box img, .media-box video {
+      width: 100%;
+      max-height: 220px;
+      object-fit: cover;
+      display: block;
+    }
+    .model-cover {
+      height: 140px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px dashed var(--grid);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .drawer {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .drawer.open { display: flex; }
+    .drawer-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border: 1px solid var(--grid);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .drawer-card label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .drawer-card input {
+      padding: 7px 10px;
+      border: 1px solid var(--grid);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .empty-state {
+      grid-column: 1 / -1;
+      border: 1px dashed var(--grid);
+      padding: 36px 20px;
+      text-align: center;
+      background: var(--surface);
+      color: var(--muted);
+    }
+
+    @media (max-width: 900px) {
+      .filter-bar { grid-template-columns: 1fr 1fr; }
+      .workspace.split-open { grid-template-columns: 1fr; }
+      .workspace.split-open .list-pane { display: none; }
+      .detail-pane { max-height: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-code">LD·V2.1</span>
+      <h1>瑞士网格建筑与关卡档案</h1>
+    </div>
+    <div class="toolbar">
+      <button id="btnSignIn" class="btn btn-primary">连接 Google Drive</button>
+      <button id="btnRefresh" class="btn" disabled>刷新分片索引</button>
+      <button id="btnTelemetry" class="btn">统计看板</button>
+      <button id="btnSettings" class="btn">设置</button>
+      <button id="btnTheme" class="btn">夜间</button>
+    </div>
+  </header>
+
+  <section class="filter-bar">
+    <input id="qInput" type="search" placeholder="搜索标题、机制、建筑风格或关键词..." />
+    <select id="fKind"><option value="">类型：全部</option></select>
+    <select id="fDomain"><option value="">领域：全部</option></select>
+    <select id="fProject"><option value="">项目：全部</option></select>
+    <select id="fStatus">
+      <option value="">状态：全部</option>
+      <option value="buffered">待审 (buffered)</option>
+      <option value="verified">已收录 (verified)</option>
+      <option value="canon">定版 (canon)</option>
+      <option value="raw">归档底池 (raw)</option>
+    </select>
+  </section>
+
+  <div class="status-strip">
+    <span id="statusText">纯静态安全空壳就绪 · 点击「连接 Google Drive」加载个人分片索引</span>
+    <span id="metricsText">索引: 0 | 待审挖掘: 0 | 离线队列: 0</span>
+  </div>
+
+  <main id="workspace" class="workspace">
+    <section id="listPane" class="list-pane">
+      <div class="empty-state">
+        <p><strong>零数据静态外壳（无任何密钥或私有知识库文件）</strong></p>
+        <p>登录后将并发读取你 Google Drive 中 <code>LD_Workshop_Bridge/web_data/web_manifest.json</code>、<code>scout_buffer.json</code> 与 <code>web_decisions.json</code>，点击「全文」再按需拉取单篇卡片分片。</p>
+      </div>
+    </section>
+    <aside id="detailPane" class="detail-pane">
+      <div class="detail-top">
+        <strong id="detailTitle">卡片全文</strong>
+        <div style="display:flex;gap:6px;">
+          <button id="btnCopyGemini" class="btn btn-accent">复制给 Gemini 深入提问</button>
+          <button id="btnCloseDetail" class="btn">关闭</button>
+        </div>
+      </div>
+      <div id="detailMeta" class="pills" style="margin-bottom:12px;"></div>
+      <div id="detailMedia" class="media-grid"></div>
+      <div id="detailBody" class="md-body"></div>
+    </aside>
+  </main>
+
+  <div id="settingsModal" class="drawer" role="dialog" aria-modal="true">
+    <div class="drawer-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>连接与同步设置</strong>
+        <button id="btnCloseSettings" class="btn">关闭</button>
+      </div>
+      <label>
+        Google Web OAuth Client ID（仅公开 ID，严禁填写 Secret）
+        <input id="inpClientId" type="text" />
+      </label>
+      <label>
+        Google Drive 桥接根目录名
+        <input id="inpBridgeFolder" type="text" />
+      </label>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button id="btnResetSettings" class="btn">恢复默认</button>
+        <button id="btnSaveSettings" class="btn btn-primary">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="telemetryModal" class="drawer" role="dialog" aria-modal="true">
+    <div class="drawer-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>性能与使用统计看板</strong>
+        <button id="btnCloseTelemetry" class="btn">关闭</button>
+      </div>
+      <pre id="telemetryPre" style="margin:0;padding:10px;background:var(--bg);border:1px solid var(--grid);font-family:var(--mono);font-size:12px;overflow:auto;"></pre>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button id="btnSyncTelemetry" class="btn btn-primary">同步到 Drive telemetry/ui_usage.json</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const DEFAULT_GOOGLE_WEB_CLIENT_ID = '1020289252607-oe5bmjk3jm7mhlsmf358381hr9gjsdhf.apps.googleusercontent.com';
+      const DEFAULT_BRIDGE_FOLDER = 'LD_Workshop_Bridge';
+      const SCOPES = 'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file';
+      const PENDING_KEY = 'ld_pending_decisions_v21';
+      const THEME_KEY = 'ld_theme_v21';
+
+      const state = {
+        accessToken: null,
+        tokenClient: null,
+        bridgeFolderId: null,
+        folderCache: new Map(),
+        shardCache: new Map(),
+        activeBlobUrls: new Set(),
+        manifestCards: [],
+        scoutItems: [],
+        remoteDecisions: [],
+        mergedCards: [],
+        selectedCard: null,
+        telemetry: {
+          schema_version: 'ld-telemetry/2.1',
+          manifest_load_ms: 0,
+          shard_fetches: 0,
+          shard_cache_hits: 0,
+          triage_actions: 0,
+          gemini_copies: 0,
+          last_sync_at: null,
+        },
+      };
+
+      const el = (id) => document.getElementById(id);
+      const getClientId = () => localStorage.getItem('ld_google_client_id') || DEFAULT_GOOGLE_WEB_CLIENT_ID;
+      const getBridgeFolder = () => localStorage.getItem('ld_bridge_folder') || DEFAULT_BRIDGE_FOLDER;
+
+      function setStatus(msg) {
+        el('statusText').textContent = msg;
+      }
+
+      function getPendingQueue() {
+        try { return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); } catch { return []; }
+      }
+      function setPendingQueue(list) {
+        localStorage.setItem(PENDING_KEY, JSON.stringify(list));
+        updateMetricsBar();
+      }
+      function updateMetricsBar() {
+        el('metricsText').textContent =
+          `索引: ${state.manifestCards.length} | 待审挖掘: ${state.scoutItems.length} | 缓存分片: ${state.shardCache.size} | 离线队列: ${getPendingQueue().length}`;
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem(THEME_KEY, theme);
+        el('btnTheme').textContent = theme === 'dark' ? '日间' : '夜间';
+      }
+      applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+
+      function revokeAllMediaBlobs() {
+        document.querySelectorAll('#detailMedia video').forEach((v) => { try { v.pause(); v.src = ''; } catch {} });
+        for (const u of state.activeBlobUrls) {
+          URL.revokeObjectURL(u);
+        }
+        state.activeBlobUrls.clear();
+        el('detailMedia').innerHTML = '';
+      }
+
+      async function driveFetch(url, opts = {}) {
+        if (!state.accessToken) throw new Error('尚未登录 Google Drive');
+        const headers = Object.assign({ Authorization: `Bearer ${state.accessToken}` }, opts.headers || {});
+        const resp = await fetch(url, Object.assign({}, opts, { headers }));
+        if (!resp.ok) {
+          const text = await resp.text().catch(() => '');
+          throw new Error(`Drive API ${resp.status}: ${text.slice(0, 180)}`);
+        }
+        return resp;
+      }
+
+      async function findFolderId(name, parentId = null) {
+        const key = `${parentId || 'ROOT'}::${name}`;
+        if (state.folderCache.has(key)) return state.folderCache.get(key);
+        const esc = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        let q = `name = '${esc}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`;
+        if (parentId) q += ` and '${parentId}' in parents`;
+        const resp = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name)&pageSize=5`);
+        const data = await resp.json();
+        const id = data.files && data.files[0] ? data.files[0].id : null;
+        if (id) state.folderCache.set(key, id);
+        return id;
+      }
+
+      async function ensureFolderPath(parts) {
+        let cur = state.bridgeFolderId || await findFolderId(getBridgeFolder(), null);
+        if (!cur) throw new Error(`未在 Google Drive 找到根目录 ${getBridgeFolder()}`);
+        state.bridgeFolderId = cur;
+        for (const part of parts) {
+          let next = await findFolderId(part, cur);
+          if (!next) {
+            const created = await driveFetch('https://www.googleapis.com/drive/v3/files?fields=id', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ name: part, mimeType: 'application/vnd.google-apps.folder', parents: [cur] }),
+            }).then((r) => r.json());
+            next = created.id;
+            state.folderCache.set(`${cur}::${part}`, next);
+          }
+          cur = next;
+        }
+        return cur;
+      }
+
+      async function findFileInFolder(folderId, filename) {
+        if (!folderId) return null;
+        const esc = filename.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const q = `name = '${esc}' and '${folderId}' in parents and trashed = false`;
+        const resp = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name,modifiedTime)&pageSize=5`);
+        const data = await resp.json();
+        return data.files && data.files[0] ? data.files[0] : null;
+      }
+
+      async function readJsonByPath(relPath, fallback = null) {
+        const parts = relPath.split('/').filter(Boolean);
+        let cur = state.bridgeFolderId || await findFolderId(getBridgeFolder(), null);
+        if (!cur) return fallback;
+        state.bridgeFolderId = cur;
+        for (const seg of parts.slice(0, -1)) {
+          cur = await findFolderId(seg, cur);
+          if (!cur) return fallback;
+        }
+        const file = await findFileInFolder(cur, parts[parts.length - 1]);
+        if (!file) return fallback;
+        const resp = await driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(file.id)}?alt=media`);
+        return await resp.json();
+      }
+
+      async function writeJsonByPath(relPath, obj) {
+        const parts = relPath.split('/').filter(Boolean);
+        const folderId = await ensureFolderPath(parts.slice(0, -1));
+        const filename = parts[parts.length - 1];
+        const existing = await findFileInFolder(folderId, filename);
+        const bodyStr = JSON.stringify(obj, null, 2);
+
+        if (existing) {
+          await driveFetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existing.id)}?uploadType=media`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: bodyStr,
+          });
+          return existing.id;
+        }
+
+        const boundary = 'ld_workshop_boundary_' + Math.random().toString(36).slice(2);
+        const meta = JSON.stringify({ name: filename, parents: [folderId], mimeType: 'application/json' });
+        const multipart =
+          `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n` +
+          `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${bodyStr}\r\n--${boundary}--`;
+        const created = await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+          method: 'POST',
+          headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+          body: multipart,
+        }).then((r) => r.json());
+        return created.id;
+      }
+
+      async function fetchDriveBlobUrl(fileId) {
+        const resp = await driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        state.activeBlobUrls.add(url);
+        return url;
+      }
+
+      function mergeAllSources() {
+        const decisionMap = new Map();
+        for (const d of state.remoteDecisions) {
+          if (d && d.card_id && !d.consumed) decisionMap.set(d.card_id, d.action);
+        }
+        for (const d of getPendingQueue()) {
+          if (d && d.card_id) decisionMap.set(d.card_id, d.action);
+        }
+
+        const merged = [];
+        for (const item of state.scoutItems) {
+          if (!item || item.status === 'dropped') continue;
+          const card = Object.assign({}, item, { source_type: 'scout_buffer' });
+          const act = decisionMap.get(card.id);
+          if (act === 'drop') continue;
+          if (act === 'promote') card.facets = Object.assign({}, card.facets, { status: ['verified'] });
+          if (act === 'keep') card.facets = Object.assign({}, card.facets, { status: ['buffered'] });
+          card._pendingDecision = act || '';
+          merged.push(card);
+        }
+        for (const item of state.manifestCards) {
+          const card = Object.assign({}, item);
+          const act = decisionMap.get(card.id);
+          if (act === 'drop') continue;
+          if (act === 'promote') card.facets = Object.assign({}, card.facets, { status: ['verified'] });
+          card._pendingDecision = act || '';
+          merged.push(card);
+        }
+        state.mergedCards = merged;
+        populateFilterOptions();
+        renderCards();
+        updateMetricsBar();
+      }
+
+      function populateFilterOptions() {
+        const kinds = new Set(), domains = new Set(), projects = new Set();
+        for (const c of state.mergedCards) {
+          const f = c.facets || {};
+          (f.kind || []).forEach((v) => kinds.add(v));
+          (f.domain || []).forEach((v) => domains.add(v));
+          (f.projects || []).forEach((v) => projects.add(v));
+        }
+        const fill = (id, label, set) => {
+          const sel = el(id);
+          const prev = sel.value;
+          sel.innerHTML = `<option value="">${label}：全部</option>`;
+          [...set].sort().forEach((v) => {
+            const opt = document.createElement('option');
+            opt.value = v;
+            opt.textContent = v;
+            sel.appendChild(opt);
+          });
+          if (prev && set.has(prev)) sel.value = prev;
+        };
+        fill('fKind', '类型', kinds);
+        fill('fDomain', '领域', domains);
+        fill('fProject', '项目', projects);
+      }
+
+      function getFilteredCards() {
+        const q = el('qInput').value.trim().toLowerCase();
+        const fk = el('fKind').value;
+        const fd = el('fDomain').value;
+        const fp = el('fProject').value;
+        const fs = el('fStatus').value;
+        return state.mergedCards.filter((c) => {
+          const f = c.facets || {};
+          if (fk && !(f.kind || []).includes(fk)) return false;
+          if (fd && !(f.domain || []).includes(fd)) return false;
+          if (fp && !(f.projects || []).includes(fp)) return false;
+          if (fs && !(f.status || []).includes(fs)) return false;
+          if (q) {
+            const hay = JSON.stringify([c.title, c.facets, c.summary_sections, c.summary]).toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderCards() {
+        const pane = el('listPane');
+        const list = getFilteredCards();
+        pane.innerHTML = '';
+        if (!list.length) {
+          pane.innerHTML = '<div class="empty-state">当前筛选条件下暂无匹配卡片。</div>';
+          return;
+        }
+        for (const card of list) {
+          const f = card.facets || {};
+          const ss = card.summary_sections || {};
+          const node = document.createElement('article');
+          node.className = 'card' + (state.selectedCard && state.selectedCard.id === card.id ? ' active' : '');
+
+          const statusVal = (f.status && f.status[0]) || card.status || 'raw';
+          const badgeClass = card.source_type === 'scout_buffer' ? 'badge badge-scout' : (statusVal === 'verified' || statusVal === 'canon' ? 'badge badge-verified' : 'badge');
+          const badgeLabel = card.source_type === 'scout_buffer' ? '云端挖掘待审' : statusVal;
+
+          node.innerHTML = `
+            <div class="card-head">
+              <h2 class="card-title"></h2>
+              <span class="${badgeClass}">${badgeLabel}${card._pendingDecision ? ' · 已标' : ''}</span>
+            </div>
+            <div class="pills"></div>
+            <div class="summary-grid">
+              <div><strong>要点：</strong><span class="s-core"></span></div>
+              <div><strong>机制：</strong><span class="s-mech"></span></div>
+              <div><strong>项目：</strong><span class="s-proj"></span></div>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-primary act-open">全文</button>
+              <button class="btn btn-ok act-promote">收录</button>
+              <button class="btn btn-warn act-keep">先存着</button>
+              <button class="btn act-drop">不要了</button>
+              <button class="btn btn-accent act-copy">问 Gemini</button>
+            </div>
+          `;
+          node.querySelector('.card-title').textContent = card.title || card.id;
+          node.querySelector('.s-core').textContent = ss.core_point || card.summary || '';
+          node.querySelector('.s-mech').textContent = ss.spatial_mechanism || '';
+          node.querySelector('.s-proj').textContent = ss.project_hook || '';
+
+          const pills = node.querySelector('.pills');
+          for (const key of ['kind', 'domain', 'projects']) {
+            (f[key] || []).slice(0, 4).forEach((val) => {
+              const p = document.createElement('span');
+              p.className = 'pill';
+              p.textContent = `${key}:${val}`;
+              pills.appendChild(p);
+            });
+          }
+
+          node.querySelector('.act-open').addEventListener('click', () => openCardDetail(card));
+          node.querySelector('.act-promote').addEventListener('click', () => submitDecision(card, 'promote'));
+          node.querySelector('.act-keep').addEventListener('click', () => submitDecision(card, 'keep'));
+          node.querySelector('.act-drop').addEventListener('click', () => submitDecision(card, 'drop'));
+          node.querySelector('.act-copy').addEventListener('click', () => copyForGemini(card));
+          pane.appendChild(node);
+        }
+      }
+
+      async function openCardDetail(card) {
+        revokeAllMediaBlobs();
+        state.selectedCard = card;
+        el('workspace').classList.add('split-open');
+        el('detailTitle').textContent = card.title || card.id;
+        el('detailMeta').innerHTML = '';
+        Object.entries(card.facets || {}).forEach(([k, vals]) => {
+          (vals || []).forEach((v) => {
+            const p = document.createElement('span');
+            p.className = 'pill';
+            p.textContent = `${k}:${v}`;
+            el('detailMeta').appendChild(p);
+          });
+        });
+        renderCards();
+
+        if (card.source_type === 'scout_buffer') {
+          el('detailBody').textContent = `${card.summary || ''}\n\n原文链接：${card.url || ''}\n项目归属：${card.matched_project || ''}`;
+          return;
+        }
+
+        el('detailBody').textContent = '正在按需拉取正文分片...';
+        try {
+          let shard = state.shardCache.get(card.id);
+          if (shard) {
+            state.telemetry.shard_cache_hits += 1;
+          } else {
+            state.telemetry.shard_fetches += 1;
+            if (card.content_file_id && !card.content_file_id.includes('/')) {
+              const resp = await driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(card.content_file_id)}?alt=media`);
+              shard = await resp.json();
+            } else {
+              shard = await readJsonByPath(card.content_key || `web_data/cards/${card.id}.json`, null);
+            }
+            if (shard) state.shardCache.set(card.id, shard);
+            updateMetricsBar();
+          }
+          el('detailBody').textContent = (shard && shard.markdown) || '（正文分片为空）';
+          await renderMediaList((shard && shard.media) || card.media_thumbs || []);
+        } catch (err) {
+          el('detailBody').textContent = `拉取正文分片失败：${err.message}`;
+        }
+      }
+
+      async function renderMediaList(mediaList) {
+        const container = el('detailMedia');
+        container.innerHTML = '';
+        for (const m of mediaList) {
+          const box = document.createElement('div');
+          box.className = 'media-box';
+          if (m.kind === 'model3d') {
+            const cover = document.createElement('div');
+            cover.className = 'model-cover';
+            cover.innerHTML = `<span>3D 资产：${m.label || '模型'}</span><button class="btn">点击激活 3D 预览</button>`;
+            cover.querySelector('button').addEventListener('click', async () => {
+              cover.textContent = '正在加载 3D 二进制流...';
+              try {
+                const src = m.drive_file_id ? await fetchDriveBlobUrl(m.drive_file_id) : m.url;
+                cover.innerHTML = `<a href="${src}" target="_blank" rel="noopener">已加载 3D Blob（点击新窗口打开）</a>`;
+              } catch (e) {
+                cover.textContent = `加载失败: ${e.message}`;
+              }
+            });
+            box.appendChild(cover);
+          } else if (m.drive_file_id) {
+            try {
+              const blobUrl = await fetchDriveBlobUrl(m.drive_file_id);
+              if (m.kind === 'video') {
+                const vid = document.createElement('video');
+                vid.controls = true;
+                vid.preload = 'metadata';
+                vid.src = blobUrl;
+                box.appendChild(vid);
+              } else {
+                const img = document.createElement('img');
+                img.loading = 'lazy';
+                img.alt = m.label || '参考图';
+                img.src = blobUrl;
+                box.appendChild(img);
+              }
+            } catch (e) {
+              box.textContent = `媒体加载失败 (${m.label || m.media_id}): ${e.message}`;
+            }
+          } else if (m.url) {
+            const a = document.createElement('a');
+            a.href = m.url;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.textContent = `外链媒体：${m.label || m.url}`;
+            box.appendChild(a);
+          }
+          container.appendChild(box);
+        }
+      }
+
+      async function flushPendingDecisions() {
+        const queue = getPendingQueue();
+        if (!queue.length || !state.accessToken || !navigator.onLine) return;
+        const remote = (await readJsonByPath('inbox_from_gemini/web_decisions.json', { schema_version: 'ld-web-decisions/2.1', decisions: [] })) || { decisions: [] };
+        const merged = (remote.decisions || []).concat(queue);
+        const payload = {
+          schema_version: 'ld-web-decisions/2.1',
+          updated_at: new Date().toISOString(),
+          decisions: merged,
+        };
+        await writeJsonByPath('inbox_from_gemini/web_decisions.json', payload);
+        state.remoteDecisions = merged;
+        setPendingQueue([]);
+        setStatus(`已同步 ${queue.length} 条审阅决策到 inbox_from_gemini/web_decisions.json`);
+      }
+
+      async function submitDecision(card, action) {
+        const rec = {
+          card_id: card.id,
+          title: card.title || card.id,
+          action,
+          decided_at: new Date().toISOString(),
+          consumed: false,
+        };
+        state.telemetry.triage_actions += 1;
+        const queue = getPendingQueue();
+        queue.push(rec);
+        setPendingQueue(queue);
+        mergeAllSources();
+        if (navigator.onLine && state.accessToken) {
+          try {
+            await flushPendingDecisions();
+          } catch (err) {
+            setStatus(`已暂存离线队列（待恢复后补推）：${err.message}`);
+          }
+        } else {
+          setStatus('当前离线，审阅决策已暂存 localStorage，恢复联网后将自动补推。');
+        }
+      }
+
+      async function copyForGemini(card) {
+        const ss = card.summary_sections || {};
+        const prompt = [
+          `请结合 LD Workshop 知识库深入分析这张参考卡：`,
+          `- 标题：${card.title || card.id}`,
+          `- 分面：${JSON.stringify(card.facets || {})}`,
+          `- 要点：${ss.core_point || card.summary || ''}`,
+          `- 机制：${ss.spatial_mechanism || ''}`,
+          card.url ? `- 原文链接：${card.url}` : '',
+          `请帮我提炼 1 个可在二维拓扑或白盒中低成本证伪的小实验，并给出改判条件。`,
+        ].filter(Boolean).join('\n');
+        state.telemetry.gemini_copies += 1;
+        await navigator.clipboard.writeText(prompt);
+        setStatus('已复制提问模板，可直接粘贴给 Gemini 深入讨论。');
+      }
+
+      async function loadAllBridgeData() {
+        const t0 = performance.now();
+        setStatus('正在并发拉取 web_manifest.json / scout_buffer.json / web_decisions.json ...');
+        const [manifest, scoutBuf, decisionsObj] = await Promise.all([
+          readJsonByPath('web_data/web_manifest.json', { cards: [] }),
+          readJsonByPath('web_data/scout_buffer.json', { items: [] }),
+          readJsonByPath('inbox_from_gemini/web_decisions.json', { decisions: [] }),
+        ]);
+        state.manifestCards = (manifest && manifest.cards) || [];
+        state.scoutItems = (scoutBuf && scoutBuf.items) || [];
+        state.remoteDecisions = (decisionsObj && decisionsObj.decisions) || [];
+        state.telemetry.manifest_load_ms = Math.round(performance.now() - t0);
+        state.telemetry.last_sync_at = new Date().toISOString();
+        await flushPendingDecisions().catch(() => {});
+        mergeAllSources();
+        setStatus(`已连接 Google Drive · 首屏合并加载完成（${state.telemetry.manifest_load_ms} ms）`);
+      }
+
+      function initGoogleAuth() {
+        if (!window.google || !google.accounts || !google.accounts.oauth2) {
+          setStatus('Google Identity Services 脚本仍在加载，请稍候重试...');
+          return;
+        }
+        state.tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: getClientId(),
+          scope: SCOPES,
+          callback: async (resp) => {
+            if (resp.error) {
+              setStatus(`Google 登录失败：${resp.error}`);
+              return;
+            }
+            state.accessToken = resp.access_token;
+            el('btnRefresh').disabled = false;
+            el('btnSignIn').textContent = '已连接 Drive';
+            try {
+              await loadAllBridgeData();
+            } catch (err) {
+              setStatus(`拉取索引失败：${err.message}`);
+            }
+          },
+        });
+        state.tokenClient.requestAccessToken({ prompt: 'consent' });
+      }
+
+      el('btnSignIn').addEventListener('click', initGoogleAuth);
+      el('btnRefresh').addEventListener('click', () => loadAllBridgeData().catch((e) => setStatus(e.message)));
+      el('btnTheme').addEventListener('click', () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+      el('btnCloseDetail').addEventListener('click', () => {
+        revokeAllMediaBlobs();
+        state.selectedCard = null;
+        el('workspace').classList.remove('split-open');
+        renderCards();
+      });
+      el('btnCopyGemini').addEventListener('click', () => { if (state.selectedCard) copyForGemini(state.selectedCard); });
+
+      ['qInput', 'fKind', 'fDomain', 'fProject', 'fStatus'].forEach((id) => {
+        el(id).addEventListener('input', renderCards);
+        el(id).addEventListener('change', renderCards);
+      });
+
+      el('btnSettings').addEventListener('click', () => {
+        el('inpClientId').value = getClientId();
+        el('inpBridgeFolder').value = getBridgeFolder();
+        el('settingsModal').classList.add('open');
+      });
+      el('btnCloseSettings').addEventListener('click', () => el('settingsModal').classList.remove('open'));
+      el('btnResetSettings').addEventListener('click', () => {
+        localStorage.removeItem('ld_google_client_id');
+        localStorage.removeItem('ld_bridge_folder');
+        el('inpClientId').value = DEFAULT_GOOGLE_WEB_CLIENT_ID;
+        el('inpBridgeFolder').value = DEFAULT_BRIDGE_FOLDER;
+      });
+      el('btnSaveSettings').addEventListener('click', () => {
+        const cid = el('inpClientId').value.trim();
+        const bf = el('inpBridgeFolder').value.trim();
+        if (cid) localStorage.setItem('ld_google_client_id', cid);
+        if (bf) localStorage.setItem('ld_bridge_folder', bf);
+        state.bridgeFolderId = null;
+        state.folderCache.clear();
+        el('settingsModal').classList.remove('open');
+        setStatus('设置已保存，重新连接后生效。');
+      });
+
+      el('btnTelemetry').addEventListener('click', () => {
+        el('telemetryPre').textContent = JSON.stringify(
+          Object.assign({}, state.telemetry, {
+            active_blob_urls: state.activeBlobUrls.size,
+            cached_shards: state.shardCache.size,
+            pending_offline_decisions: getPendingQueue().length,
+          }),
+          null,
+          2
+        );
+        el('telemetryModal').classList.add('open');
+      });
+      el('btnCloseTelemetry').addEventListener('click', () => el('telemetryModal').classList.remove('open'));
+      el('btnSyncTelemetry').addEventListener('click', async () => {
+        try {
+          await writeJsonByPath('telemetry/ui_usage.json', Object.assign({}, state.telemetry, { synced_at: new Date().toISOString() }));
+          setStatus('统计数据已同步至 telemetry/ui_usage.json');
+          el('telemetryModal').classList.remove('open');
+        } catch (err) {
+          setStatus(`统计同步失败：${err.message}`);
+        }
+      });
+
+      window.addEventListener('online', () => { flushPendingDecisions().catch(() => {}); });
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+      updateMetricsBar();
+    })();
+  </script>
+</body>
+</html>

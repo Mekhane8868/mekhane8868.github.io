@@ -1,0 +1,17 @@
+{
+  "name": "LD Workshop 建筑与关卡参考档案",
+  "short_name": "LD Workshop",
+  "description": "多端只读索引、云端参考挖掘审阅与个人知识档案 PWA（纯静态空壳，数据驻留个人 Google Drive）",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F6F5F1",
+  "theme_color": "#141619",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' fill='%23141619'/%3E%3Cpath d='M24 24h80v80H24z' fill='none' stroke='%23F6F5F1' stroke-width='4'/%3E%3Cpath d='M24 64h80M64 24v80' stroke='%23D94E2A' stroke-width='3'/%3E%3Ctext x='32' y='54' fill='%23F6F5F1' font-family='monospace' font-size='22' font-weight='700'%3ELD%3C/text%3E%3C/svg%3E",
+      "sizes": "128x128",
+      "type": "image/svg+xml"
+    }
+  ]
+}
